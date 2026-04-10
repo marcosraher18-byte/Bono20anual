@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Inversión</title>
+    <style>
+        :root { --green: #2e7d32; --blue: #1565c0; --slate: #1e293b; }
+        body { font-family: sans-serif; background-color: #f1f5f9; margin: 0; padding: 20px; color: #333; }
+        .container { background: white; max-width: 500px; margin: auto; padding: 25px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        
+        h2 { text-align: center; color: var(--slate); margin-bottom: 25px; }
+        
+        label { display: block; font-weight: bold; margin-bottom: 10px; color: #64748b; font-size: 0.9rem; }
+        input { width: 100%; padding: 15px; border: 2px solid #cbd5e1; border-radius: 12px; font-size: 1.2rem; box-sizing: border-box; margin-bottom: 10px; }
+        input:focus { border-color: var(--green); outline: none; }
+
+        .monto-grande { text-align: center; font-size: 2rem; font-weight: bold; color: var(--green); margin-bottom: 20px; }
+
+        .card-resumen { background: var(--slate); color: white; padding: 20px; border-radius: 15px; display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+        .card-resumen div span { display: block; font-size: 1.1rem; font-weight: bold; margin-top: 5px; color: #4ade80; }
+
+        .comparativa { width: 100%; border-collapse: collapse; margin-bottom: 25px; background: #fff; border: 1px solid #e2e8f0; }
+        .comparativa th { background: #f8fafc; padding: 12px; text-align: left; font-size: 0.8rem; text-transform: uppercase; border-bottom: 2px solid #e2e8f0; }
+        .comparativa td { padding: 12px; border-bottom: 1px solid #f1f5f9; }
+        .mejor { color: var(--green); font-weight: bold; }
+
+        .tabla-scroll { max-height: 250px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 10px; }
+        table { width: 100%; border-collapse: collapse; }
+        thead th { sticky; top: 0; background: #f8fafc; padding: 10px; font-size: 0.8rem; }
+        tbody td { padding: 10px; text-align: left; border-bottom: 1px solid #f1f5f9; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Simulador de Inversión</h2>
+    
+    <label>¿Cuánto deseas invertir?</label>
+    <input type="number" id="montoInput" placeholder="Ej: 10000" oninput="ejecutarSimulacion()">
+    
+    <div id="montoVisual" class="monto-grande">$0.00</div>
+
+    <div id="contenido" style="display: none;">
+        <div class="card-resumen">
+            <div>Pago Quincenal<span id="resPago"></span></div>
+            <div>Ganancia Total<span id="resGanancia"></span></div>
+        </div>
+
+        <label>Comparativa vs Bancos (Cetes 7.44%)</label>
+        <table class="comparativa">
+            <thead>
+                <tr>
+                    <th>Opción</th>
+                    <th>Tasa</th>
+                    <th>Ganancia</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Cetes Directo</td>
+                    <td>7.44%</td>
+                    <td id="gananciaCetes"></td>
+                </tr>
+                <tr style="background: #f0fdf4;">
+                    <td><strong>Mis Bonos</strong></td>
+                    <td><strong>20.00%</strong></td>
+                    <td id="gananciaBonos" class="mejor"></td>
+                </tr>
+            </tbody>
+        </table>
+
+        <label>Calendario de Pagos (24 quincenas)</label>
+        <div class="tabla-scroll">
+            <table id="tablaPagos">
+                <thead>
+                    <tr>
+                        <th>Pago</th>
+                        <th>Fecha</th>
+                        <th>Monto</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    const formatear = (valor) => {
+        return new Intl.NumberFormat('es-MX', {
+            style: 'currency',
+            currency: 'MXN'
+        }).format(valor);
+    };
+
+    function ejecutarSimulacion() {
+        const input = document.getElementById('montoInput');
+        const monto = parseFloat(input.value);
+        const contenido = document.getElementById('contenido');
+        const montoVisual = document.getElementById('montoVisual');
+
+        if (isNaN(monto) || monto <= 0) {
+            contenido.style.display = 'none';
+            montoVisual.innerText = '$0.00';
+            return;
+        }
+
+        contenido.style.display = 'block';
+        montoVisual.innerText = formatear(monto);
+
+        // Lógica de Negocio
+        const rendimientoAnual = monto * 0.20;
+        const totalConInteres = monto + rendimientoAnual;
+        const pagoQuincenal = totalConInteres / 24;
+        const gananciaCetes = monto * 0.0744;
+
+        // Inyectar Resultados
+        document.getElementById('resPago').innerText = formatear(pagoQuincenal);
+        document.getElementById('resGanancia').innerText = formatear(rendimientoAnual);
+        document.getElementById('gananciaCetes').innerText = formatear(gananciaCetes);
+        document.getElementById('gananciaBonos').innerText = formatear(rendimientoAnual);
+
+        // Construir Tabla
+        const tbody = document.querySelector('#tablaPagos tbody');
+        tbody.innerHTML = '';
+        let hoy = new Date();
+
+        for (let i = 1; i <= 24; i++) {
+            hoy.setDate(hoy.getDate() + 15);
+            const fila = `<tr>
+                <td>#${i}</td>
+                <td>${hoy.toLocaleDateString('es-MX')}</td>
+                <td><strong>${formatear(pagoQuincenal)}</strong></td>
+            </tr>`;
+            tbody.innerHTML += fila;
+        }
+    }
+</script>
+
+</body>
+</html>
